@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Users, Upload, LogOut, UserCog, Search, ClipboardList } from "lucide-react"
+import { LayoutDashboard, Users, Upload, LogOut, UserCog, Search, ClipboardList } from "lucide-react"
 import { useAuth } from "@/context/Authcontext"
 import { useToast } from "@/hooks/use-toast"
 
@@ -21,7 +21,20 @@ export function UserDrawer({ isOpen, onClose }: UserDrawerProps) {
   const auth = useAuth()
   const user = auth?.user
   const isAdmin = user?.role === "admin"
+  const isEmployee = user?.role === "employee"
   const { toast } = useToast()
+  const pages = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/employees", label: isEmployee ? "My Documents" : "Employee List", icon: Users },
+    ...(!isEmployee ? [
+      { href: "/dashboard/upload", label: "Upload Document", icon: Upload },
+      { href: "/dashboard/search", label: "Advanced Search", icon: Search },
+    ] : []),
+    ...(isAdmin ? [
+      { href: "/dashboard/logs", label: "Log Reports", icon: ClipboardList },
+      { href: "/dashboard/users", label: "User Management", icon: UserCog },
+    ] : []),
+  ]
 
   const handleLogout = async () => {
     try{
@@ -56,68 +69,19 @@ export function UserDrawer({ isOpen, onClose }: UserDrawerProps) {
             </Avatar>
             <div>
               <p className="font-medium text-lg">{user?.name || "User"}</p>
-              <p className="text-sm text-muted-foreground">{user?.role || "Role"}</p>
-                    </div>
-                  </div>
-                </div>
-        <nav className="flex flex-col gap-2">
-          <Link href="/dashboard/employees" passHref>
-            <Button
-              variant={pathname?.includes("/employees") ? "secondary" : "ghost"}
-              className="w-full justify-start"
-              onClick={onClose}
-            >
-              <Users className="mr-2 h-5 w-5" />
-              Employee List
+              <p className="text-sm text-muted-foreground">{isAdmin ? "Admin" : isEmployee ? "Employee" : "HR"}</p>
+            </div>
+          </div>
+        </div>
+        <nav aria-label="Workspace" className="flex flex-col gap-2">
+          {pages.map(({ href, label, icon: Icon }) => (
+            <Button key={href} asChild variant={pathname === href ? "secondary" : "ghost"} className="w-full justify-start">
+              <Link href={href} onClick={onClose} aria-current={pathname === href ? "page" : undefined}>
+                <Icon aria-hidden="true" className="mr-2 h-5 w-5" />
+                {label}
+              </Link>
             </Button>
-          </Link>
-          <Link href="/dashboard/upload" passHref>
-            <Button
-              variant={pathname?.includes("/upload") ? "secondary" : "ghost"}
-              className="w-full justify-start"
-              onClick={onClose}
-            >
-              <Upload className="mr-2 h-5 w-5" />
-              Upload Document
-            </Button>
-          </Link>
-
-          
-          <Link href="/dashboard/search" passHref>
-            <Button
-              variant={pathname?.includes("/search") ? "secondary" : "ghost"}
-              className="w-full justify-start"
-              onClick={onClose}
-            >
-              <Search className="mr-2 h-5 w-5" />
-              Advanced Search
-            </Button>
-          </Link>
-
-          {isAdmin && (<Link href="/dashboard/logs" passHref>
-            <Button
-              variant={pathname?.includes("/logs") ? "secondary" : "ghost"}
-              className="w-full justify-start"
-              onClick={onClose}
-            >
-              <ClipboardList className="mr-2 h-5 w-5" />
-              Log Reports
-            </Button>
-          </Link>)}
-
-           {/* User Management tab - only visible to admins */}
-           {isAdmin && (
-            <Link href="/dashboard/users" passHref>
-              <Button
-                variant={pathname?.includes("/users") ? "secondary" : "ghost"}
-                className="w-full justify-start"
-                onClick={onClose}
-              >
-                <UserCog className="mr-2 h-5 w-5" />
-                User Management
-              </Button>
-            </Link>
-          )}
+          ))}
 
           <div className="mt-auto pt-6">
             <Button

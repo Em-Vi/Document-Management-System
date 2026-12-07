@@ -1,4 +1,6 @@
-type User = { id: string; name: string; role: "admin" | "HR" }
+import type { WorkspaceRole } from "@/lib/demo-accounts"
+
+type User = { id: string; name: string; role: WorkspaceRole }
 type Filters = Record<string, unknown>
 const endpoint = (path: string) => `/api/${path}`
 const segment = encodeURIComponent

@@ -5,7 +5,7 @@ import type React from "react"
 import { Header } from "@/components/header"
 import { UserDrawer } from "@/components/user-drawer"
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/context/Authcontext"
 
 export default function DashboardLayout({
@@ -14,19 +14,21 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [isClient, setIsClient] = useState(false)
   const auth = useAuth()
+  const employeeRestricted = auth?.user?.role === "employee" && !["/dashboard", "/dashboard/employees"].includes(pathname)
 
   useEffect(() => {
     setIsClient(true)
 
-    // Check if user is logged in, but only redirect if auth is not still loading
     if (!auth?.isLoading && !auth?.isLoggedIn) {
-      console.log("No authenticated user found, redirecting to login");
-      router.push("/")
+      router.replace("/")
+    } else if (employeeRestricted) {
+      router.replace("/dashboard/employees")
     }
-  }, [auth?.isLoading, auth?.isLoggedIn, router])
+  }, [auth?.isLoading, auth?.isLoggedIn, employeeRestricted, router])
 
   if (!isClient) {
     return null // Prevent hydration errors
@@ -38,7 +40,7 @@ export default function DashboardLayout({
   }
 
   // Only render the dashboard if the user is logged in
-  if (!auth?.isLoggedIn) {
+  if (!auth?.isLoggedIn || employeeRestricted) {
     return null // This prevents a flash of the dashboard before redirect
   }
 

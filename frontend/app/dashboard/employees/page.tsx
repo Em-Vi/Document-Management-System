@@ -43,6 +43,7 @@ export default function EmployeesPage() {
   const [showRequiredDocsModal, setShowRequiredDocsModal] = useState(false);
   const router = useRouter();
   const auth = useAuth();
+  const readOnly = auth?.user?.role === "employee";
 
   useEffect(() => {
     async function getEmployee() {
@@ -100,8 +101,8 @@ export default function EmployeesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Employee List</h1>
-          <p className="text-muted-foreground">View and manage employee documents</p>
+          <h1 className="text-3xl font-bold">{readOnly ? "My Documents" : "Employee List"}</h1>
+          <p className="text-muted-foreground">{readOnly ? "View your employee record and documents" : "View and manage employee documents"}</p>
         </div>
         {auth?.user?.role == "admin" && (
           <Button onClick={handleAddNewEmployee} className="flex items-center gap-1">
@@ -155,8 +156,8 @@ export default function EmployeesPage() {
                     <EmployeeActions
                       employee={employee}
                       onViewDetails={(e) => handleEmployeeDetailsClick(e, employee)}
-                      onRequiredDocs={(e) => handleRequiredDocsClick(e, employee)}
-                      onEdit={() => handleEditClick(employee)}
+                      onRequiredDocs={readOnly ? undefined : (e) => handleRequiredDocsClick(e, employee)}
+                      onEdit={readOnly ? undefined : () => handleEditClick(employee)}
                     />
                   </TableCell>
                 </TableRow>
@@ -177,6 +178,7 @@ export default function EmployeesPage() {
           employee={selectedEmployee}
           isOpen={showEmployeeDetails}
           onClose={handleClose}
+          readOnly={readOnly}
         />
       )}
 

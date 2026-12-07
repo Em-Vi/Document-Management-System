@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto"
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob"
+import { demoAccounts, type WorkspaceRole } from "@/lib/demo-accounts"
 
 export type Employee = {
   id: string
@@ -28,7 +29,8 @@ export type Account = {
   id: string
   username: string
   password: string
-  role: "admin" | "HR"
+  role: WorkspaceRole
+  employeeId?: string
   phone: string
   status: "Active" | "Suspended"
   created_at: string
@@ -54,9 +56,8 @@ export type Workspace = {
   logs: Log[]
 }
 
-export const demoPassword = "WorkspaceDemo1!"
-export const demoAccounts = ["demo-admin", "demo-hr"] as const
 export const workspaceSeconds = 24 * 60 * 60
+const demoEmployeeId = "9000001"
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex")
@@ -66,6 +67,14 @@ export function hashPassword(password: string) {
 export function verifyPassword(password: string, hash: string) {
   const [salt, key] = hash.split(":")
   return timingSafeEqual(scryptSync(password, salt, 32), Buffer.from(key, "hex"))
+}
+
+export function makeDemoAccount(demo: (typeof demoAccounts)[keyof typeof demoAccounts]): Account {
+  return {
+    id: randomUUID(), username: demo.username, role: demo.role,
+    ...(demo.role === "employee" && { employeeId: demoEmployeeId }),
+    password: hashPassword(demo.password), phone: "", status: "Active", created_at: new Date().toISOString(),
+  }
 }
 
 function samplePdf() {
@@ -88,12 +97,9 @@ function samplePdf() {
 
 export function seedWorkspace(): Workspace {
   const date = new Date().toISOString()
-  const accounts: Account[] = demoAccounts.map((username, index) => ({
-    id: randomUUID(), username, role: index === 0 ? "admin" : "HR",
-    password: hashPassword(demoPassword), phone: "", status: "Active", created_at: date,
-  }))
+  const accounts = Object.values(demoAccounts).map(makeDemoAccount)
   const employees: Employee[] = [
-    { id: "9000001", name: "Alex Rivera", department: "Operations", designation: "Coordinator", grade: "2", created_at: "2025-03-10", status: "Active", file_location: "Digital Archive" },
+    { id: demoEmployeeId, name: "Alex Rivera", department: "Operations", designation: "Coordinator", grade: "2", created_at: "2025-03-10", status: "Active", file_location: "Digital Archive" },
     { id: "9000002", name: "Morgan Ellis", department: "Finance", designation: "Analyst", grade: "3", created_at: "2025-07-14", status: "Active", file_location: "Records Desk" },
   ]
   const content = samplePdf()

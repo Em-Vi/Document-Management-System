@@ -1,9 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
+import { demoAccounts } from "@/lib/demo-accounts"
 import { field, jsonFields, runOperation, serveFile } from "@/lib/server/operations"
 import {
   type Account, type Workspace, WorkspaceError,
-  demoAccounts, demoPassword, readWorkspace, saveWorkspace, seedWorkspace, verifyPassword, workspaceSeconds,
+  makeDemoAccount, readWorkspace, saveWorkspace, seedWorkspace, verifyPassword, workspaceSeconds,
 } from "@/lib/server/workspace"
 
 export const runtime = "nodejs"
@@ -34,6 +35,15 @@ function audit(workspace: Workspace, account: Account, actionType: string, messa
   workspace.logs = workspace.logs.slice(0, 300)
 }
 
+function employeeView(state: Workspace, employeeId: string) {
+  return {
+    ...state,
+    employees: state.employees.filter((employee) => employee.id === employeeId),
+    documents: state.documents.filter((document) => document.employee_id === employeeId),
+    requirements: state.requirements.filter((requirement) => requirement.employee_id === employeeId),
+  }
+}
+
 function requireSameOrigin(request: NextRequest) {
   if (request.headers.get("sec-fetch-site") === "cross-site") throw new WorkspaceError(403, "Cross-site requests are blocked.")
   const origin = request.headers.get("origin")
@@ -51,18 +61,22 @@ async function handle(request: NextRequest, { params }: Context) {
     requireSameOrigin(request)
     if (request.method === "GET" && path.join("/") === "health") return json({ status: "ok" })
     let workspaceId = request.cookies.get(workspaceCookie)?.value ?? ""
-    let stored = tokenPattern.test(workspaceId) ? await readWorkspace(workspaceId) : undefined
+    const stored = tokenPattern.test(workspaceId) ? await readWorkspace(workspaceId) : undefined
     const token = request.cookies.get(sessionCookie)?.value ?? ""
     const digest = tokenPattern.test(token) ? tokenDigest(token) : ""
 
     if (request.method === "POST" && path.join("/") === "auth/login") {
       const body = await jsonFields(request)
-      const username = field(body.username, "username")
+      const username = field(body.username, "username").toLowerCase()
       const password = typeof body.password === "string" && body.password.length <= 128 ? body.password : ""
-      const isSeedLogin = demoAccounts.some((name) => name === username.toLowerCase()) && password === demoPassword
-      if (!stored && !isSeedLogin) throw new WorkspaceError(401, "Invalid username or password.")
+      const demo = Object.values(demoAccounts).find((entry) => entry.username === username && entry.password === password)
+      if (!stored && !demo) throw new WorkspaceError(401, "Invalid username or password.")
       const state = stored?.state ?? seedWorkspace()
-      const account = state.accounts.find((entry) => entry.username.toLowerCase() === username.toLowerCase())
+      let account = state.accounts.find((entry) => entry.username.toLowerCase() === username)
+      if (!account && demo?.role === "employee") {
+        account = makeDemoAccount(demo)
+        state.accounts.push(account)
+      }
       if (!account || account.status !== "Active" || !verifyPassword(password, account.password)) {
         throw new WorkspaceError(401, "Invalid username or password.")
       }
@@ -103,12 +117,17 @@ async function handle(request: NextRequest, { params }: Context) {
       }
       return json({ verified })
     }
+    const employeeOnly = account.role === "employee"
+    if (employeeOnly && (!account.employeeId || request.method !== "GET" || !["dashboard", "employee", "document", "reqdoc"].includes(area))) {
+      throw new WorkspaceError(403, "Employee access is limited to your own record and documents.")
+    }
+    const visibleState = employeeOnly ? employeeView(state, account.employeeId!) : state
     if (request.method === "GET" && id && path.length === 3 &&
         ((area === "document" && ["open", "download"].includes(action)) || (area === "employee" && action === "download"))) {
-      return serveFile(state, path, (session.verifiedUntil ?? 0) > Date.now())
+      return serveFile(visibleState, path, (session.verifiedUntil ?? 0) > Date.now())
     }
 
-    const { payload, audit: entry } = await runOperation(state, account, request, path)
+    const { payload, audit: entry } = await runOperation(visibleState, account, request, path)
     if (entry) {
       audit(state, account, ...entry)
       await saveWorkspace(workspaceId, state, revision)

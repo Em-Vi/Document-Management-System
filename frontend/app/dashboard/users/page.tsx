@@ -22,7 +22,7 @@ import { UserAddModal } from "@/components/user-add-modal"
 import { useAuth } from "@/context/Authcontext"
 import { useRouter } from "next/navigation"
 
-type User = { id: string; username: string; phone: string; created_at: string; status: string; }
+type User = { id: string; username: string; phone: string; created_at: string; status: string; role: "admin" | "HR" | "employee" }
 
 export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -158,6 +158,7 @@ export default function UsersPage() {
             <TableRow>
               <TableHead>UID</TableHead>
               <TableHead>Name</TableHead>
+              <TableHead>Role</TableHead>
               <TableHead>Phone Number</TableHead>
               <TableHead>Created At</TableHead>
               <TableHead>Status</TableHead>
@@ -174,13 +175,14 @@ export default function UsersPage() {
                 >
                   <TableCell>{user.id}</TableCell>
                   <TableCell>{user.username}</TableCell>
+                  <TableCell>{user.role === "admin" ? "Admin" : user.role === "employee" ? "Employee" : "HR"}</TableCell>
                   <TableCell>{user.phone}</TableCell>
                   <TableCell>{user.created_at}</TableCell>
                   <TableCell>
                     <Badge variant={user.status === "Active" ? "default" : "secondary"}>{user.status}</Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex space-x-2">
+                    {user.role === "HR" && <div className="flex space-x-2">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -208,13 +210,13 @@ export default function UsersPage() {
                       >
                         <Key className="h-4 w-4" />
                       </Button>
-                    </div>
+                    </div>}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell colSpan={7} className="h-24 text-center">
                   No users found.
                 </TableCell>
               </TableRow>

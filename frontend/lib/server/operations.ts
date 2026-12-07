@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { zipSync } from "fflate"
+import { demoAccounts } from "@/lib/demo-accounts"
 import { documentCategories, maxDocumentBytes, storageLocations } from "@/lib/document-options"
 import {
   type Account, type DocumentRecord, type Employee, type Workspace,
@@ -160,7 +161,7 @@ function updateAccount(state: Workspace, actor: Account, method: string, action:
   if (method === "GET" && action === "allUser") return { payload: { data: state.accounts.map(publicAccount) } }
   if (method === "POST" && action === "newUser") {
     const username = field(body.username, "username")
-    if (state.accounts.some((account) => account.username.toLowerCase() === username.toLowerCase())) throw new WorkspaceError(409, "This username is already in use.")
+    if (username.toLowerCase() === demoAccounts.employee.username || state.accounts.some((account) => account.username.toLowerCase() === username.toLowerCase())) throw new WorkspaceError(409, "This username is already in use.")
     const account: Account = {
       id: randomUUID(), username, password: hashPassword(passwordField(body.password)),
       status: "Active", role: "HR", phone: field(body.phone, "phone", true), created_at: new Date().toISOString(),
@@ -169,7 +170,7 @@ function updateAccount(state: Workspace, actor: Account, method: string, action:
     return { payload: { user: publicAccount(account) }, audit: ["USER_CREATE", `Created HR account ${username}`] }
   }
   const account = findRecord(state.accounts, id ?? action, "User")
-  if (account.role === "admin") throw new WorkspaceError(403, "The demo administrator cannot be changed.")
+  if (account.role !== "HR") throw new WorkspaceError(403, "User management is available for HR accounts.")
   if (method === "DELETE" && !id) {
     state.accounts = state.accounts.filter((entry) => entry.id !== account.id)
   } else if (method === "PUT" && action === "status") {
@@ -178,7 +179,7 @@ function updateAccount(state: Workspace, actor: Account, method: string, action:
     account.password = hashPassword(passwordField(body.newPassword))
   } else if (method === "PUT" && !id) {
     const username = field(body.username, "username")
-    if (state.accounts.some((entry) => entry.id !== account.id && entry.username.toLowerCase() === username.toLowerCase())) throw new WorkspaceError(409, "This username is already in use.")
+    if (username.toLowerCase() === demoAccounts.employee.username || state.accounts.some((entry) => entry.id !== account.id && entry.username.toLowerCase() === username.toLowerCase())) throw new WorkspaceError(409, "This username is already in use.")
     account.username = username
     account.phone = field(body.phone, "phone", true)
     if (body.password) account.password = hashPassword(passwordField(body.password))

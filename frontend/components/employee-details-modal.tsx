@@ -77,6 +77,7 @@ interface EmployeeDetailsModalProps {
     file_location: string;
   };
   isOpen: boolean;
+  readOnly?: boolean;
   onClose: () => void;
 }
 
@@ -85,6 +86,7 @@ interface EmployeeDetailsModalProps {
 export function EmployeeDetailsModal({
   employee,
   isOpen,
+  readOnly = false,
   onClose,
 }: EmployeeDetailsModalProps) {
   const { toast } = useToast();
@@ -335,7 +337,7 @@ export function EmployeeDetailsModal({
             <div className="mt-4">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-lg font-semibold">Documents</h3>
-                <div className="flex items-center gap-3">
+                {!readOnly && <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <p className="text-sm font-medium text-muted-foreground mr-2">
@@ -386,7 +388,7 @@ export function EmployeeDetailsModal({
                   >
                     <Plus className="h-5 w-5" />
                   </Button>
-                </div>
+                </div>}
               </div>
 
               {/* Search bar */}
@@ -432,8 +434,8 @@ export function EmployeeDetailsModal({
                                     ? "default"
                                     : "secondary"
                                 }
-                                className="cursor-pointer hover:opacity-80"
-                                onClick={() => handleStatusClick(document)}
+                                className={readOnly ? undefined : "cursor-pointer hover:opacity-80"}
+                                onClick={readOnly ? undefined : () => handleStatusClick(document)}
                               >
                                 {document.status}
                               </Badge>
@@ -461,7 +463,7 @@ export function EmployeeDetailsModal({
                                 >
                                   <ExternalLink className="h-4 w-4" />
                                 </Button>
-                                <Button
+                                {!readOnly && <Button
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleToggleStatus(document)}
@@ -477,7 +479,7 @@ export function EmployeeDetailsModal({
                                   ) : (
                                     <ToggleLeft className="h-4 w-4" />
                                   )}
-                                </Button>
+                                </Button>}
                               </div>
                             </TableCell>
                           </TableRow>

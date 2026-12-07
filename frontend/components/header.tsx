@@ -1,8 +1,7 @@
 "use client"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Files } from "lucide-react"
-import Link from "next/link"
+import { DmsLogo } from "@/components/dms-logo"
 import { useAuth } from "@/context/Authcontext"
 
 interface HeaderProps {
@@ -18,16 +17,10 @@ export function Header({ onAvatarClick }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-white px-6 shadow-sm">
-      <Link href="/dashboard" className="flex items-center gap-2">
-        <span className="rounded-lg bg-indigo-700 p-2 text-white"><Files aria-hidden="true" className="size-5" /></span>
+      <div className="flex items-center gap-2">
+        <DmsLogo />
         <span className="font-semibold tracking-tight">Document Workspace</span>
-      </Link>
-
-      <nav aria-label="Workspace" className="hidden items-center gap-6 text-sm sm:flex">
-        <Link className="hover:underline" href="/dashboard/employees">Employees</Link>
-        <Link className="hover:underline" href="/dashboard/upload">Upload</Link>
-        <Link className="hover:underline" href="/dashboard/search">Search</Link>
-      </nav>
+      </div>
 
       <button
         onClick={onAvatarClick}
