@@ -119,7 +119,12 @@ const hosted = () => process.env.VERCEL === "1"
 
 export async function readWorkspace(id: string): Promise<StoredWorkspace | undefined> {
   if (hosted()) {
-    const result = await get(pathname(id), { access: "private", useCache: false })
+    const result = await get(pathname(id), {
+      access: "private",
+      useCache: false,
+      // Compressed reads return weak ETags that cannot guard a conditional write.
+      headers: { "Accept-Encoding": "identity" },
+    })
     if (result?.statusCode !== 200) return undefined
     return { state: await new Response(result.stream).json(), revision: result.blob.etag }
   }

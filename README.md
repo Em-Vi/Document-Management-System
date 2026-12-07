@@ -6,7 +6,7 @@ A working portfolio demo of an employee document management system. It uses fict
 
 ## Try the demo
 
-Choose **Try as Admin** or **Try as HR** on the sign-in page. Use `WorkspaceDemo1!` when the app asks you to confirm a download.
+Choose **Try as Admin** or **Try as HR** on the sign-in page. Use `WorkspaceDemo1!` when the app asks you to confirm a download. [Open the live demo](https://saildms.vercel.app/).
 
 - Browse employee records and manage required document categories.
 - Upload and preview PDFs, manage active and inactive versions, and download individual files or employee ZIP archives.
